@@ -1,0 +1,25 @@
+name: Flutter Windows build
+on:
+  workflow_dispatch:
+  push:
+    branches: [ onpc-flutter ]
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: stable
+      - name: Prepare desktop sources
+        shell: bash
+        run: |
+          cp pubspec.yaml_desktop pubspec.yaml
+          cp lib/utils/CompatUtils.dart.desktop lib/utils/CompatUtils.dart
+      - run: flutter pub get
+      - run: flutter build windows --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: onpc-windows
+          path: build/windows/x64/runner/Release
