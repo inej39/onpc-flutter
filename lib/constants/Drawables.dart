@@ -39,6 +39,7 @@ class Drawables
 
     // Buttons
     static const String menu_power_standby = BUTTONS_PATH + "menu_power_standby.svg";
+    static const String menu_sleep_timer = BUTTONS_PATH + "menu_sleep_timer.svg";
     static const String cd_eject = BUTTONS_PATH + "cd_eject.svg";
     static const String cd_disc_f = BUTTONS_PATH + "cd_disc_f.svg";
     static const String cd_disc_r = BUTTONS_PATH + "cd_disc_r.svg";

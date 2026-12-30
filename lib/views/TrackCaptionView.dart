@@ -16,6 +16,8 @@ import "package:flutter/material.dart";
 
 import "../config/TextLabelStyle.dart";
 import "../constants/Strings.dart";
+import "../radio/RadioPlayer.dart";
+import "../radio/RadioStation.dart";
 import "../iscp/messages/AlbumNameMsg.dart";
 import "../iscp/messages/ArtistNameMsg.dart";
 import "../iscp/messages/PowerStatusMsg.dart";
@@ -41,7 +43,8 @@ class TrackCaptionView extends UpdatableView
         AlbumNameMsg.CODE,
         PresetCommandMsg.CODE,
         RadioStationNameMsg.CODE,
-        PowerStatusMsg.CODE
+        PowerStatusMsg.CODE,
+        RadioPlayer.RADIO_EVENT
     ];
 
     TrackCaptionView(final ViewContext viewContext) : super(viewContext, UPDATE_TRIGGERS);
@@ -112,12 +115,27 @@ class TrackCaptionView extends UpdatableView
 
     String _buildTrackArtist()
     {
-        return _isRadioInput ? "" : state.trackState.artist;
+        if (_isRadioInput)
+        {
+            return "";
+        }
+        // radio mode: 1st line - station, 2nd line - artist, 3rd line - track
+        final RadioStation? station = RadioPlayer.instance.stationFor(state);
+        return station != null ? station.name : state.trackState.artist;
     }
 
     String _buildTrackAlbum()
     {
-        return _isRadioInput ? _presetInfo() : state.trackState.album;
+        if (_isRadioInput)
+        {
+            return _presetInfo();
+        }
+        final RadioStation? station = RadioPlayer.instance.stationFor(state);
+        if (station != null)
+        {
+            return state.trackState.artist.isNotEmpty ? state.trackState.artist : state.trackState.album;
+        }
+        return state.trackState.album;
     }
 
     String _presetInfo()

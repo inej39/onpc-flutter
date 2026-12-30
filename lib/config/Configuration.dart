@@ -34,6 +34,7 @@ import "CfgFavoriteConnections.dart";
 import "CfgFavoriteShortcuts.dart";
 import "CfgModule.dart";
 import "CfgRiCommands.dart";
+import "../radio/CfgRadioStations.dart";
 
 class Configuration extends CfgModule
 {
@@ -117,6 +118,12 @@ class Configuration extends CfgModule
     bool get isAdvancedQueue
     => _advancedQueue;
 
+    static const Pair<String, bool> AUTO_SWITCH_MAIN = Pair<String, bool>("auto_switch_main", false);
+    bool _autoSwitchMain = AUTO_SWITCH_MAIN.item2;
+
+    bool get autoSwitchMain
+    => _autoSwitchMain;
+
     static const Pair<String, bool> KEEP_PLAYBACK_MODE = Pair<String, bool>("keep_playback_mode", false);
     bool _keepPlaybackMode = KEEP_PLAYBACK_MODE.item2;
 
@@ -152,6 +159,7 @@ class Configuration extends CfgModule
     late CfgAudioControl audioControl;
     late CfgFavoriteConnections favoriteConnections;
     late CfgFavoriteShortcuts favoriteShortcuts;
+    late CfgRadioStations radioStations;
     late CfgRiCommands riCommands;
     late WindowManagerWrapper windowManager;
 
@@ -162,6 +170,7 @@ class Configuration extends CfgModule
         audioControl = CfgAudioControl(preferences);
         favoriteConnections = CfgFavoriteConnections(preferences);
         favoriteShortcuts = CfgFavoriteShortcuts(preferences);
+        radioStations = CfgRadioStations(preferences);
         riCommands = CfgRiCommands(preferences);
         windowManager = WindowManagerWrapper(this);
         Logging.info(this, "Application started: " + appVersion + ", OS: " + Platform.operatingSystem);
@@ -187,6 +196,7 @@ class Configuration extends CfgModule
         _backAsReturn = Platform.isAndroid ? getBool(BACK_AS_RETURN, doLog: true) : false;
         _advancedQueue = getBool(ADVANCED_QUEUE, doLog: true);
         _keepPlaybackMode = getBool(KEEP_PLAYBACK_MODE, doLog: true);
+        _autoSwitchMain = getBool(AUTO_SWITCH_MAIN, doLog: true);
         _coverClickBehaviour = getString(COVER_CLICK, doLog: true);
         _exitConfirm = Platform.isAndroid ? getBool(EXIT_CONFIRM, doLog: true) : false;
         _developerMode = getBool(DEVELOPER_MODE, doLog: true);
@@ -196,6 +206,7 @@ class Configuration extends CfgModule
         audioControl.read();
         favoriteConnections.read();
         favoriteShortcuts.read();
+        radioStations.read();
         riCommands.read();
         windowManager.restoreWindow();
     }
@@ -270,6 +281,7 @@ class Configuration extends CfgModule
         audioControl.setReceiverInformation(stateManager);
         favoriteConnections.setReceiverInformation(stateManager);
         favoriteShortcuts.setReceiverInformation(stateManager);
+        radioStations.setReceiverInformation(stateManager);
     }
 
     void saveManualDeviceSelector(final EnumItem<InputSelector> item, final String name)

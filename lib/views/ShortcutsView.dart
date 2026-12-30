@@ -28,6 +28,7 @@ import "../utils/Platform.dart";
 import "../views/UpdatableView.dart";
 import "../widgets/ContextMenuListener.dart";
 import "../widgets/CustomImageButton.dart";
+import "../radio/RadioPlayer.dart";
 import "../widgets/CustomScrollbar.dart";
 import "../widgets/CustomTextLabel.dart";
 import "../widgets/ReorderableItem.dart";
@@ -162,8 +163,19 @@ class ShortcutsView extends UpdatableView
 
     void _selectShortcut(Shortcut s)
     {
+        if (s.isRadio)
+        {
+            RadioPlayer.instance.play(stateManager, s.alias, s.url);
+            if (configuration.autoSwitchMain)
+            {
+                stateManager.triggerStateEvent(RadioPlayer.OPEN_LISTEN_EVENT);
+            }
+            return;
+        }
         if (state.isConnected)
         {
+            RadioPlayer.instance.clear();
+            RadioPlayer.instance.armAutoSwitch(state);
             stateManager.applyShortcut(s);
             stateManager.triggerStateEvent(StateManager.OPEN_MEDIA_VIEW);
         }

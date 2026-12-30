@@ -44,6 +44,7 @@ import "dialogs/PopupManager.dart";
 import "homeWidget.dart";
 import "iscp/ConnectionIf.dart";
 import "iscp/StateManager.dart";
+import "radio/RadioPlayer.dart";
 import "iscp/messages/CustomPopupMsg.dart";
 import "iscp/messages/DcpReceiverInformationMsg.dart";
 import "iscp/messages/FriendlyNameMsg.dart";
@@ -152,6 +153,7 @@ class MusicControllerAppState extends State<MusicControllerApp>
     static const MethodChannel _methodChannel = MethodChannel('platform_method_channel');
 
     ConnectionState? _connectionState;
+    DateTime _connectedAt = DateTime.fromMillisecondsSinceEpoch(0);
     bool _exitConfirm = false;
     bool _searchDialog = false;
     int _tabBarId = 0, _tabId = 0;
@@ -183,6 +185,12 @@ class MusicControllerAppState extends State<MusicControllerApp>
         _applyConfiguration(informPlatform: false, updScripts: false);
 
         _stateManager.addListeners(_onStateChanged, _onConnectionError);
+
+        RadioPlayer.instance.init(_configuration.radioStations,
+            (String event)
+            => _stateManager.triggerStateEvent(event),
+            (String message)
+            => PopupManager.showToast(message, toastKey: _viewContext.toastKey));
 
         _connectionState = ConnectionState.NONE;
         _exitConfirm = false;
@@ -389,6 +397,7 @@ class MusicControllerAppState extends State<MusicControllerApp>
                     if (_stateManager.isConnected)
                     {
                         _connectionState = ConnectionState.CONNECTED;
+                        _connectedAt = DateTime.now();
                         final String host = _stateManager.manualHost ?? _stateManager.getConnection().getHost;
                         _configuration.saveDevice(host, _stateManager.getConnection().getPort);
                         if (_stateManager.manualAlias != null)
@@ -440,6 +449,21 @@ class MusicControllerAppState extends State<MusicControllerApp>
                     PopupManager.showToast(Strings.playlist_created, toastKey: _viewContext.toastKey);
             }
         });
+        // Internet radio: go to the main screen when playback starts and recognize the station
+        if (changes.contains(RadioPlayer.OPEN_LISTEN_EVENT))
+        {
+            _openListenTab();
+        }
+        if (_stateManager.isConnected)
+        {
+            final bool initial = changes.contains(StateManager.CONNECTION_EVENT)
+                || DateTime.now().difference(_connectedAt).inSeconds < 3;
+            if (RadioPlayer.instance.onStateChanged(_stateManager.state, _stateManager,
+                initial: initial, autoSwitch: _configuration.autoSwitchMain))
+            {
+                _openListenTab();
+            }
+        }
         // update dialogs
         if (_stateManager.state.isConnected)
         {
@@ -670,6 +694,14 @@ class MusicControllerAppState extends State<MusicControllerApp>
     {
         final List<AppTabs> tabs = _configuration.appSettings.visibleTabs;
         return _tabController != null && _tabController!.index < tabs.length ? tabs[_tabController!.index] : AppTabs.LISTEN;
+    }
+
+    void _openListenTab()
+    {
+        if (_configuration.appSettings.visibleTabs.contains(AppTabs.LISTEN))
+        {
+            _setActiveTab(AppTabs.LISTEN);
+        }
     }
 
     void _setActiveTab(AppTabs tab)

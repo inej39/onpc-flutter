@@ -35,6 +35,7 @@ class Shortcut
 {
     static String FAVORITE_SHORTCUT_TAG = "favoriteShortcut";
     static String DCP_PLAYABLE_TAG = "4";
+    static const String RADIO_FLAG = "RADIO";
 
     late int _id;
 
@@ -72,6 +73,13 @@ class Shortcut
     => _listeningMode;
 
     late String _actionFlag;
+
+    /// Shortcut of an internet radio station: the item is the stream URL
+    bool get isRadio
+    => _actionFlag == RADIO_FLAG;
+
+    String get url
+    => _item;
 
     final List<String> _pathItems = [];
 
@@ -449,6 +457,23 @@ class CfgFavoriteShortcuts extends CfgModule
             _shortcuts.remove(oldMsg);
             write();
         }
+    }
+
+    /// Adds a shortcut that starts a radio station; returns false if it already exists
+    bool addRadioShortcut(final String name, final String url, final ProtoType protoType)
+    {
+        for (Shortcut s in _shortcuts)
+        {
+            if (s.isRadio && s.url == url)
+            {
+                return false;
+            }
+        }
+        updateShortcut(Shortcut(getNextId(), protoType,
+            InputSelectorMsg.ValueEnum.valueByKey(InputSelector.NONE),
+            Services.ServiceTypeEnum.valueByKey(ServiceType.SHOUTCAST_RADIO),
+            url, name, Shortcut.RADIO_FLAG), name);
+        return true;
     }
 
     int getNextId()

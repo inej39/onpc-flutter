@@ -46,10 +46,16 @@ class _NetworkServicesState extends State<NetworkServices>
 
     void _createItems()
     {
-        final List<String>? defItems = _configuration.getTokens(Configuration.NETWORK_SERVICES);
-        if (defItems == null || defItems.isEmpty)
+        final List<String>? receiverItems = _configuration.getTokens(Configuration.NETWORK_SERVICES);
+        if (receiverItems == null || receiverItems.isEmpty)
         {
             return;
+        }
+        final List<String> defItems = List<String>.from(receiverItems);
+        final String radioCode = Services.ServiceTypeEnum.valueByKey(ServiceType.SHOUTCAST_RADIO).getCode;
+        if (!defItems.contains(radioCode))
+        {
+            defItems.add(radioCode);
         }
 
         for (CheckableItem sp in CheckableItem.readFromPreference(_configuration, _parameter, defItems))

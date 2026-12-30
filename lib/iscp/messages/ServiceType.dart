@@ -86,7 +86,9 @@ enum ServiceType
     DCP_HISTORY,
     DCP_AUX,
     DCP_FAVORITE,
-    DCP_PLAYQUEUE
+    DCP_PLAYQUEUE,
+    // virtual service: internet radio stations played via UPnP (not provided by the receiver)
+    SHOUTCAST_RADIO
 }
 
 class Services
@@ -249,6 +251,9 @@ class Services
             descrList: Strings.l_service_favorite, icon: Drawables.media_item_favorite),
         EnumItem.code(ServiceType.DCP_PLAYQUEUE, "HS9999",
             name: "Play Queue",
-            descrList: Strings.l_service_playqueue, icon: Drawables.media_item_playqueue)
+            descrList: Strings.l_service_playqueue, icon: Drawables.media_item_playqueue),
+        EnumItem.code(ServiceType.SHOUTCAST_RADIO, "SHOUTCAST",
+            name: "Shoutcast Radio",
+            descr: "Shoutcast Radio", icon: Drawables.media_item_radio)
     ]);
 }

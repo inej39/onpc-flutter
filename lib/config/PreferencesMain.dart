@@ -19,6 +19,7 @@ import "../constants/Activities.dart";
 import "../constants/Dimens.dart";
 import "../constants/Drawables.dart";
 import "../constants/Strings.dart";
+import "../radio/RadioStrings.dart";
 import "../constants/Themes.dart";
 import "../dialogs/DropdownPreferenceDialog.dart";
 import "../dialogs/SoundCtrlTypeDialog.dart";
@@ -289,6 +290,11 @@ class _PreferencesMainState extends State<PreferencesMain> with ProtoTypeMix
                 icon: Drawables.cmd_track_menu,
                 desc: Strings.pref_keep_playback_mode_summary));
         }
+
+        elements.add(_customSwitchPreference(td,
+            RadioStrings.autoSwitch,
+            Configuration.AUTO_SWITCH_MAIN,
+            icon: Drawables.cmd_track_menu));
 
         elements.add(_customDropdownPreference(td,
             Strings.pref_cover_click,

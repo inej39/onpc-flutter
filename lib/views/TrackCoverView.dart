@@ -24,6 +24,8 @@ import "../iscp/messages/InputSelectorMsg.dart";
 import "../iscp/messages/JacketArtMsg.dart";
 import "../iscp/messages/PowerStatusMsg.dart";
 import "../iscp/state/SoundControlState.dart";
+import "../radio/RadioPlayer.dart";
+import "../radio/RadioStation.dart";
 import "../utils/Convert.dart";
 import "UpdatableView.dart";
 
@@ -34,6 +36,7 @@ class TrackCoverView extends UpdatableView
         PowerStatusMsg.CODE,
         JacketArtMsg.CODE,
         InputSelectorMsg.CODE,
+        RadioPlayer.RADIO_EVENT,
         Configuration.CONFIGURATION_EVENT
     ];
 
@@ -44,12 +47,31 @@ class TrackCoverView extends UpdatableView
     {
         final ThemeData td = Theme.of(context);
 
+        final Widget emptyCover = SvgPicture.asset(
+            Drawables.empty_cover,
+            colorFilter: Convert.toColorFilter(state.isOn ? td.colorScheme.secondary : td.disabledColor),
+            fit: BoxFit.contain
+        );
+
+        // radio mode without a cover from the receiver: show the station logo
+        Widget? logo;
+        if (state.isOn && state.trackState.cover == null)
+        {
+            final RadioStation? station = RadioPlayer.instance.stationFor(state);
+            if (station != null)
+            {
+                final String logoUrl = RadioPlayer.instance.logoFor(station);
+                if (logoUrl.isNotEmpty)
+                {
+                    logo = Image.network(logoUrl, fit: BoxFit.contain,
+                        errorBuilder: (BuildContext c, Object e, StackTrace? s)
+                        => emptyCover);
+                }
+            }
+        }
+
         final Widget cover = state.isOn && state.trackState.cover != null ?
-            state.trackState.cover! : SvgPicture.asset(
-                Drawables.empty_cover,
-                colorFilter: Convert.toColorFilter(state.isOn ? td.colorScheme.secondary : td.disabledColor),
-                fit: BoxFit.contain
-            );
+            state.trackState.cover! : (logo ?? emptyCover);
 
         String tooltip = "";
         VoidCallback? onPressed;

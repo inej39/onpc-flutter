@@ -41,6 +41,8 @@ import "../iscp/messages/PowerStatusMsg.dart";
 import "../iscp/messages/PresetCommandMsg.dart";
 import "../iscp/messages/ReceiverInformationMsg.dart";
 import "../iscp/messages/ServiceType.dart";
+import "../radio/RadioPlayer.dart";
+import "../radio/RadioStationsView.dart";
 import "../iscp/messages/TitleNameMsg.dart";
 import "../iscp/messages/XmlListInfoMsg.dart";
 import "../iscp/messages/XmlListItemMsg.dart";
@@ -107,6 +109,7 @@ class _MediaListViewState extends WidgetStreamState<MediaListView>
     final List<int> _playQueueIds = [];
     late ScrollController _scrollController;
     int _currentLayer = -1;
+    bool _radioMode = false;
     final MediaListButtons _headerButtons = MediaListButtons();
     final MediaListSorter _mediaListSorter = MediaListSorter();
     late TextEditingController _mediaFilterController;
@@ -139,9 +142,20 @@ class _MediaListViewState extends WidgetStreamState<MediaListView>
         final ThemeData td = Theme.of(context);
         final MediaListState ms = state.mediaListState;
 
+        // The list of internet radio stations replaces the media list while the "Shoutcast Radio" service is open
+        if (_radioMode)
+        {
+            final InputSelector input = ms.inputType.key;
+            if (state.isOn && (input == InputSelector.NET || input == InputSelector.DCP_NET))
+            {
+                return Expanded(flex: 1, child: RadioStationsView(viewContext, _closeRadio));
+            }
+            _radioMode = false;
+        }
+
         // Get items
         List<ISCPMessage> items =
-            ms.isNetworkServices ? _getSortedNetworkServices(state.playbackState.serviceIcon, ms.mediaItems) :
+            ms.isNetworkServices ? _getSortedNetworkServices(state.playbackState.serviceIcon, _withRadioService(ms.mediaItems)) :
             ms.isMenuMode ? ms.retrieveMenu() :
             ms.mediaItems;
         final int dataItems = items.length;
@@ -218,6 +232,25 @@ class _MediaListViewState extends WidgetStreamState<MediaListView>
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: elements)
         );
+    }
+
+    void _closeRadio()
+    {
+        setState(()
+        {
+            _radioMode = false;
+        });
+    }
+
+    /// The radio service is virtual: the receiver does not know it, so it is added to the list of services
+    List<ISCPMessage> _withRadioService(final List<ISCPMessage> items)
+    {
+        final List<ISCPMessage> res = List<ISCPMessage>.from(items);
+        if (state.protoType == ProtoType.ISCP && items.isNotEmpty)
+        {
+            res.add(NetworkServiceMsg.output(ServiceType.SHOUTCAST_RADIO));
+        }
+        return res;
     }
 
     Widget _buildMediaList(final ThemeData td, List<ISCPMessage> items)
@@ -368,6 +401,15 @@ class _MediaListViewState extends WidgetStreamState<MediaListView>
 
     void _processItemTap(final BuildContext context, ISCPMessage cmd, final String? icon)
     {
+        if (cmd is NetworkServiceMsg && cmd.getValue.key == ServiceType.SHOUTCAST_RADIO)
+        {
+            // virtual service: show the list of stations instead of asking the receiver
+            setState(()
+            {
+                _radioMode = true;
+            });
+            return;
+        }
         if (Platform.isMobile && cmd is NetworkServiceMsg &&
             [ServiceType.SPOTIFY, ServiceType.DCP_SPOTIFY].contains(cmd.getValue.key))
         {
@@ -380,6 +422,12 @@ class _MediaListViewState extends WidgetStreamState<MediaListView>
         if (rowMsg is XmlListItemMsg)
         {
             state.mediaListState.storeNextPathItem(state.protoType, rowMsg);
+            if ([ListItemIcon.MUSIC, ListItemIcon.PLAY, ListItemIcon.UNKNOWN].contains(rowMsg.getIcon.key))
+            {
+                // a track is selected: the previously started radio station is not played anymore
+                RadioPlayer.instance.clear();
+                RadioPlayer.instance.armAutoSwitch(state);
+            }
         }
         stateManager.sendMessage(rowMsg, waitingForData: rowMsg != StateManager.DISPLAY_MSG && icon != Drawables.media_item_unknown);
     }

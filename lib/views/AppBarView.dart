@@ -13,15 +13,20 @@
  */
 
 import "package:flutter/material.dart";
+import "package:flutter_svg/flutter_svg.dart";
 
 import "../config/CfgAppSettings.dart";
 import "../constants/Dimens.dart";
 import "../constants/Drawables.dart";
 import "../constants/Strings.dart";
+import "../iscp/ConnectionIf.dart";
 import "../iscp/StateManager.dart";
 import "../iscp/messages/FriendlyNameMsg.dart";
 import "../iscp/messages/PowerStatusMsg.dart";
 import "../iscp/messages/ReceiverInformationMsg.dart";
+import "../iscp/messages/SleepSetCommandMsg.dart";
+import "../radio/RadioStrings.dart";
+import "../utils/Convert.dart";
 import "../utils/Logging.dart";
 import "../utils/Platform.dart";
 import "../widgets/CustomActivityTitle.dart";
@@ -39,7 +44,8 @@ class AppBarView extends UpdatableView
         StateManager.ZONE_RENAMED,
         ReceiverInformationMsg.CODE,
         FriendlyNameMsg.CODE,
-        PowerStatusMsg.CODE
+        PowerStatusMsg.CODE,
+        SleepSetCommandMsg.CODE
     ];
 
     final TabController _tabController;
@@ -106,14 +112,66 @@ class AppBarView extends UpdatableView
         return AppBar(
             title: CustomActivityTitle(title, subTitle),
             actions: <Widget>[
+                _buildSleepTimer(td),
                 CustomImageButton.menu(Drawables.menu_power_standby, Strings.menu_power_standby,
                     isEnabled: state.isConnected,
-                    isSelected: !state.isOn,
+                    isSelected: state.isOn,
                     onPressed: ()
                     => _powerOnOff(context)),
             ],
             bottom: tabBar
         );
+    }
+
+    /// Sleep timer: the remaining time and the timer icon form one button that opens the timer menu.
+    /// The button uses the accent color of the theme while the timer is active.
+    Widget _buildSleepTimer(final ThemeData td)
+    {
+        final int sleep = state.deviceSettingsState.sleepTime;
+        final bool available = state.isConnected && sleep != SleepSetCommandMsg.NOT_APPLICABLE;
+        final bool active = available && sleep != SleepSetCommandMsg.SLEEP_OFF;
+        final Color color = !available ? td.disabledColor :
+            (active ? td.colorScheme.secondary : (td.bottomAppBarTheme.color ?? td.colorScheme.onSurface));
+
+        final List<Widget> content = [];
+        if (active)
+        {
+            content.add(Text(sleep.toString() + " " + RadioStrings.minutes,
+                style: td.textTheme.labelLarge!.copyWith(color: color)));
+            content.add(const SizedBox(width: 2));
+        }
+        content.add(SvgPicture.asset(
+            Drawables.menu_sleep_timer,
+            colorFilter: Convert.toColorFilter(color),
+            width: ButtonDimens.menuButtonSize,
+            height: ButtonDimens.menuButtonSize));
+
+        final int maxMinutes = stateManager.protoType == ProtoType.DCP ? 120 : 90;
+        return PopupMenuButton<int>(
+            enabled: available,
+            tooltip: RadioStrings.sleepTimer,
+            onSelected: (int minutes)
+            => stateManager.sendMessage(SleepSetCommandMsg.output(minutes)),
+            itemBuilder: (BuildContext c)
+            {
+                final List<PopupMenuEntry<int>> items = [
+                    CheckedPopupMenuItem<int>(
+                        value: SleepSetCommandMsg.SLEEP_OFF,
+                        checked: sleep == SleepSetCommandMsg.SLEEP_OFF,
+                        child: Text(RadioStrings.off))
+                ];
+                for (int m = 15; m <= maxMinutes; m += 15)
+                {
+                    items.add(CheckedPopupMenuItem<int>(
+                        value: m,
+                        checked: sleep == m,
+                        child: Text(m.toString() + " " + RadioStrings.minutes)));
+                }
+                return items;
+            },
+            child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(mainAxisSize: MainAxisSize.min, children: content)));
     }
 
     void _powerOnOff(BuildContext context)
