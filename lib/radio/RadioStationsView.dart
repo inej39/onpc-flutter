@@ -16,11 +16,14 @@ import "package:flutter/services.dart";
 
 import "../constants/Dimens.dart";
 import "../constants/Drawables.dart";
+import "../constants/Strings.dart";
 import "../dialogs/PopupManager.dart";
 import "../iscp/StateManager.dart";
 import "../utils/Pair.dart";
 import "../views/UpdatableView.dart";
 import "../widgets/ContextMenuListener.dart";
+import "../widgets/CustomDialogEditField.dart";
+import "../widgets/CustomDialogTitle.dart";
 import "../widgets/CustomImageButton.dart";
 import "../widgets/CustomScrollbar.dart";
 import "../widgets/CustomTextLabel.dart";
@@ -220,22 +223,26 @@ class _RadioStationsViewState extends State<RadioStationsView>
         final TextEditingController urlC = TextEditingController(text: s?.url ?? "");
         final TextEditingController logoC = TextEditingController(text: s?.logo ?? "");
 
+        final ThemeData td = widget.viewContext.getThemeData();
         final Widget dialog = AlertDialog(
-            title: Text(s == null ? RadioStrings.add : RadioStrings.edit),
-            content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-                TextField(controller: nameC, decoration: InputDecoration(labelText: RadioStrings.stationName)),
-                TextField(controller: urlC, keyboardType: TextInputType.url,
-                    decoration: InputDecoration(labelText: RadioStrings.stationUrl)),
-                TextField(controller: logoC, keyboardType: TextInputType.url,
-                    decoration: InputDecoration(labelText: RadioStrings.stationLogo)),
-            ])),
-            actions: [
+            title: CustomDialogTitle(s == null ? RadioStrings.add : RadioStrings.edit, Drawables.drawer_edit_item),
+            contentPadding: DialogDimens.contentPadding,
+            content: SingleChildScrollView(
+                scrollDirection: Axis.vertical,
+                child: ListBody(children: [
+                    CustomDialogEditField(nameC, textLabel: RadioStrings.stationName, isFocused: true, autoCorrect: true),
+                    CustomDialogEditField(urlC, textLabel: RadioStrings.stationUrl),
+                    CustomDialogEditField(logoC, textLabel: RadioStrings.stationLogo),
+                ])),
+            actions: <Widget>[
                 TextButton(
-                    child: Text(RadioStrings.cancel),
+                    child: Text(Strings.action_cancel.toUpperCase(), style: td.textTheme.labelLarge),
                     onPressed: ()
-                    => Navigator.of(context, rootNavigator: true).pop()),
+                    {
+                        Navigator.of(context, rootNavigator: true).pop();
+                    }),
                 TextButton(
-                    child: Text(RadioStrings.ok),
+                    child: Text(Strings.action_ok.toUpperCase(), style: td.textTheme.labelLarge),
                     onPressed: ()
                     {
                         final String url = urlC.text.trim();

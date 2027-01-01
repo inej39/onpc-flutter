@@ -162,7 +162,8 @@ class AppTabView extends UpdatableView
 
         if (!expandable)
         {
-            tab = SingleChildScrollView(scrollDirection: Axis.vertical, child: tab);
+            // primary: false - tabs must not share the primary scroll controller, otherwise the mouse wheel does not work
+            tab = SingleChildScrollView(scrollDirection: Axis.vertical, primary: false, child: tab);
         }
 
         return tab;
