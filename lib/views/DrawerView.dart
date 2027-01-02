@@ -155,8 +155,7 @@ class DrawerView extends UpdatableView
                 child: ListView(
                     physics: const ClampingScrollPhysics(),
                     children: drawerItems,
-                    // own scroll position that survives rebuilds and is not shared with the tabs
-                    primary: false))
+                    controller: ScrollController()))
         );
     }
 

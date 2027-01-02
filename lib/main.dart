@@ -85,9 +85,10 @@ void main() async
     final StateManager stateManager = StateManager(configuration.favoriteConnections.getDevices);
     final ViewContext viewContext = ViewContext(configuration, stateManager, StreamController.broadcast());
 
-    final Set<PointerDeviceKind> dragDevices = Platform.isMacOS ?
-        {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad} :
-        {PointerDeviceKind.touch, PointerDeviceKind.mouse};
+    // The trackpad is needed on all desktop platforms: a two-finger scroll on a laptop touchpad
+    // arrives as a trackpad gesture (on Windows as well, not only on macOS)
+    final Set<PointerDeviceKind> dragDevices =
+        {PointerDeviceKind.touch, PointerDeviceKind.mouse, PointerDeviceKind.trackpad};
 
     runApp(MaterialApp(
         builder: (context, child) {
